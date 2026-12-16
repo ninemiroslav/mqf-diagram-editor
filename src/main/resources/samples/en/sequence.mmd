@@ -1,0 +1,14 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant A as Mqf Diagram Editor
+    participant M as Mermaid.js
+    U->>A: Opens a .mmd file
+    A->>M: render(code)
+    alt Valid syntax
+        M-->>A: SVG
+        A-->>U: Preview and export
+    else Syntax error
+        M-->>A: Error message
+        A-->>U: Highlights the line
+    end

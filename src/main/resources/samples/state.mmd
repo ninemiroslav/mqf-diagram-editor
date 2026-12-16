@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Modificato
+    Modificato --> InRendering: pausa di 300 ms
+    InRendering --> Valido: sintassi corretta
+    InRendering --> Errore: sintassi non valida
+    Valido --> Esportato: PNG o SVG
+    Esportato --> [*]
+    Errore --> Modificato: correzione

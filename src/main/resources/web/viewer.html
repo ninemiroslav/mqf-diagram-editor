@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anteprima Mermaid</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1f2328;
+    --accent: #6c5ce7;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  body {
+    font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #viewport {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    background: var(--bg);
+    touch-action: none;
+    outline: none;
+  }
+  #viewport.can-pan { cursor: grab; }
+  #viewport.panning { cursor: grabbing; }
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+  }
+  #diagram {
+    display: inline-block;
+    line-height: 0;
+  }
+  #diagram svg {
+    display: block;
+    max-width: none !important;
+  }
+  #busybar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+  }
+  #busybar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 35%;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: busy-slide 1s ease-in-out infinite;
+  }
+  #busybar.on { opacity: .95; }
+  @keyframes busy-slide {
+    0% { left: -35%; }
+    100% { left: 100%; }
+  }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+<div id="viewport" tabindex="-1"><div id="stage"><div id="diagram"></div></div></div>
+<div id="busybar"></div>
+<script>
+(function () {
+  'use strict';
+
+  var bridge = null;
+  function attachBridge() {
+    bridge = window.mermaidBridge;
+    if (bridge) {
+      bridge.onViewerReady();
+    }
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var FONT_FAMILY = "'Segoe UI', 'DejaVu Sans', Arial, sans-serif";
+  var MARGIN = 28;
+  var MIN_ZOOM = 0.1;
+  var MAX_ZOOM = 8;
+  var FIT_MAX = 2.0;
+  var MAX_CANVAS_SIDE = 10000;
+  var MAX_CANVAS_PIXELS = 40000000;
+
+  var viewport = document.getElementById('viewport');
+  var stage = document.getElementById('stage');
+  var diagram = document.getElementById('diagram');
+  var busybar = document.getElementById('busybar');
+
+  var currentSvg = null;
+  var renderCounter = 0;
+  var resizeFrame = 0;
+
+  var state = {
+    hasDiagram: false,
+    baseW: 0,
+    baseH: 0,
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    mode: 'fit',
+    bg: '#ffffff',
+    dragging: false,
+    dragPointerId: -1,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragStartTx: 0,
+    dragStartTy: 0,
+    dragMoved: false
+  };
+
+  function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+  }
+
+  function replaceDiagram(node) {
+    while (diagram.firstChild) {
+      diagram.removeChild(diagram.firstChild);
+    }
+    if (node) {
+      diagram.appendChild(node);
+    }
+  }
+
+  function viewportSize() {
+    return {
+      w: Math.max(1, viewport.clientWidth || window.innerWidth || 1),
+      h: Math.max(1, viewport.clientHeight || window.innerHeight || 1)
+    };
+  }
+
+  function configFor(theme) {
+    return {
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: theme || 'default',
+      fontFamily: FONT_FAMILY,
+      flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: false, padding: 15, nodeSpacing: 40, rankSpacing: 45 },
+      sequence: { useMaxWidth: false, wrap: true, actorMargin: 48, messageMargin: 34 },
+      class: { useMaxWidth: false },
+      state: { useMaxWidth: false },
+      er: { useMaxWidth: false },
+      gantt: { useMaxWidth: false },
+      journey: { useMaxWidth: false },
+      pie: { useMaxWidth: false },
+      mindmap: { useMaxWidth: false },
+      timeline: { useMaxWidth: false },
+      gitGraph: { useMaxWidth: false }
+    };
+  }
+
+  function measureSvg(svg) {
+    var w = 0;
+    var h = 0;
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    if (vb && vb.width > 0 && vb.height > 0) {
+      w = vb.width;
+      h = vb.height;
+    }
+    if (!w || !h) {
+      var aw = parseFloat(svg.getAttribute('width'));
+      var ah = parseFloat(svg.getAttribute('height'));
+      if (aw > 0 && ah > 0) {
+        w = aw;
+        h = ah;
+      }
+    }
+    if (!w || !h) {
+      try {
+        var bb = svg.getBBox();
+        w = bb.width;
+        h = bb.height;
+      } catch (ignore) { /* ignore */ }
+    }
+    return { w: w || 400, h: h || 300 };
+  }
+
+  function canPan() {
+    if (!state.hasDiagram) {
+      return false;
+    }
+    var vs = viewportSize();
+    return state.baseW * state.scale > vs.w + 1 || state.baseH * state.scale > vs.h + 1;
+  }
+
+  function applyView() {
+    if (currentSvg) {
+      currentSvg.style.width = (state.baseW * state.scale) + 'px';
+      currentSvg.style.height = (state.baseH * state.scale) + 'px';
+    }
+    stage.style.transform = 'translate(' + state.tx + 'px,' + state.ty + 'px)';
+    viewport.classList.toggle('can-pan', canPan() && !state.dragging);
+  }
+
+  function clampTranslation() {
+    var vs = viewportSize();
+    var sw = state.baseW * state.scale;
+    var sh = state.baseH * state.scale;
+    if (sw <= vs.w) {
+      state.tx = (vs.w - sw) / 2;
+    } else {
+      state.tx = clamp(state.tx, vs.w - sw - MARGIN, MARGIN);
+    }
+    if (sh <= vs.h) {
+      state.ty = (vs.h - sh) / 2;
+    } else {
+      state.ty = clamp(state.ty, vs.h - sh - MARGIN, MARGIN);
+    }
+  }
+
+  function notifyZoom() {
+    if (bridge) {
+      bridge.onZoomChanged(Math.round(state.scale * 100), state.mode === 'fit');
+    }
+  }
+
+  function fit() {
+    if (!state.hasDiagram) {
+      return;
+    }
+    var vs = viewportSize();
+    var availW = Math.max(24, vs.w - 2 * MARGIN);
+    var availH = Math.max(24, vs.h - 2 * MARGIN);
+    state.scale = clamp(Math.min(availW / state.baseW, availH / state.baseH), MIN_ZOOM, FIT_MAX);
+    state.mode = 'fit';
+    state.tx = (vs.w - state.baseW * state.scale) / 2;
+    state.ty = (vs.h - state.baseH * state.scale) / 2;
+    applyView();
+    notifyZoom();
+  }
+
+  function setScaleAt(newScale, anchorX, anchorY) {
+    if (!state.hasDiagram) {
+      return;
+    }
+    var target = clamp(newScale, MIN_ZOOM, MAX_ZOOM);
+    var worldX = (anchorX - state.tx) / state.scale;
+    var worldY = (anchorY - state.ty) / state.scale;
+    state.scale = target;
+    state.mode = 'custom';
+    state.tx = anchorX - worldX * target;
+    state.ty = anchorY - worldY * target;
+    clampTranslation();
+    applyView();
+    notifyZoom();
+  }
+
+  function zoomIn() {
+    var vs = viewportSize();
+    setScaleAt(state.scale * 1.2, vs.w / 2, vs.h / 2);
+  }
+
+  function zoomOut() {
+    var vs = viewportSize();
+    setScaleAt(state.scale / 1.2, vs.w / 2, vs.h / 2);
+  }
+
+  function actualSize() {
+    var vs = viewportSize();
+    setScaleAt(1, vs.w / 2, vs.h / 2);
+  }
+
+  function restoreView(prev) {
+    if (prev.hasDiagram && prev.mode === 'custom') {
+      var vs = viewportSize();
+      state.mode = 'custom';
+      state.scale = clamp(prev.scale, MIN_ZOOM, MAX_ZOOM);
+      state.tx = vs.w / 2 - prev.centerX * state.scale;
+      state.ty = vs.h / 2 - prev.centerY * state.scale;
+      clampTranslation();
+      applyView();
+      notifyZoom();
+    } else {
+      fit();
+    }
+  }
+
+  function cleanupFailedRender(renderId) {
+    [renderId, 'd' + renderId].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+    var leftovers = document.querySelectorAll('body > div[id^="dmermaid-"], body > div[id^="dmmd-"], body > svg[id^="dmmd-"]');
+    Array.prototype.forEach.call(leftovers, function (el) {
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+  }
+
+  function formatError(err) {
+    var msg = '';
+    if (err && typeof err === 'object') {
+      if (typeof err.message === 'string' && err.message.trim()) {
+        msg = err.message;
+      } else if (typeof err.str === 'string') {
+        msg = err.str;
+      } else if (err.hash && typeof err.hash.text === 'string') {
+        msg = err.hash.text;
+      }
+    } else if (typeof err === 'string') {
+      msg = err;
+    }
+    if (!msg) {
+      try {
+        msg = String(err);
+      } catch (ignore) {
+        msg = '';
+      }
+    }
+    if (msg === '[object Object]') {
+      msg = '';
+    }
+    msg = msg.replace(/\r\n?/g, '\n').trim();
+    msg = msg.replace(/^Error:\s*/i, '');
+    if (msg.length > 6000) {
+      msg = msg.slice(0, 6000) + '\n…';
+    }
+    return msg || 'Errore di sintassi sconosciuto.';
+  }
+
+  /**
+   * Estrae la riga più affidabile dall'errore Mermaid: il messaggio testuale
+   * a volte riporta una riga in più, mentre hash.loc.first_line (errori di
+   * parsing) e hash.line + 1 (errori lessicali) sono precisi.
+   */
+  function errorLine(err) {
+    try {
+      if (!err || typeof err !== 'object' || !err.hash) {
+        return 0;
+      }
+      var hash = err.hash;
+      if (hash.loc && typeof hash.loc.first_line === 'number' && hash.loc.first_line > 0) {
+        return hash.loc.first_line;
+      }
+      if (typeof hash.line === 'number' && hash.line >= 0) {
+        return hash.line + 1;
+      }
+    } catch (ignore) { /* fallback: il server Java analizza il messaggio */ }
+    return 0;
+  }
+
+  async function render(id, code, theme, bg) {
+    renderCounter++;
+    var renderId = 'mermaid-' + id + '-' + renderCounter;
+    var started = performance.now();
+    var vs = viewportSize();
+    var prev = {
+      hasDiagram: state.hasDiagram,
+      mode: state.mode,
+      scale: state.scale,
+      centerX: state.scale > 0 ? (vs.w / 2 - state.tx) / state.scale : 0,
+      centerY: state.scale > 0 ? (vs.h / 2 - state.ty) / state.scale : 0
+    };
+    busybar.classList.add('on');
+    try {
+      mermaid.initialize(configFor(theme));
+      var out = await mermaid.render(renderId, code);
+      var holder = document.createElement('div');
+      holder.innerHTML = out.svg;
+      var svg = holder.querySelector('svg');
+      if (!svg) {
+        throw new Error('Mermaid non ha prodotto alcun diagramma.');
+      }
+      var m = measureSvg(svg);
+      state.baseW = Math.max(1, m.w);
+      state.baseH = Math.max(1, m.h);
+      state.bg = bg || '#ffffff';
+      document.documentElement.style.setProperty('--bg', state.bg);
+      document.documentElement.style.setProperty('--fg', theme === 'dark' ? '#d4d4d4' : '#1f2328');
+      svg.style.maxWidth = 'none';
+      svg.setAttribute('width', state.baseW);
+      svg.setAttribute('height', state.baseH);
+      replaceDiagram(svg);
+      currentSvg = svg;
+      state.hasDiagram = true;
+      if (typeof out.bindFunctions === 'function') {
+        try {
+          out.bindFunctions(diagram);
+        } catch (ignore) { /* i binding interattivi non sono indispensabili */ }
+      }
+      restoreView(prev);
+      busybar.classList.remove('on');
+      var elapsed = Math.max(0, Math.round(performance.now() - started));
+      bridge.onRenderSuccess(id, state.baseW, state.baseH, elapsed);
+    } catch (err) {
+      cleanupFailedRender(renderId);
+      currentSvg = null;
+      state.hasDiagram = false;
+      state.dragging = false;
+      replaceDiagram(null);
+      busybar.classList.remove('on');
+      viewport.classList.remove('can-pan', 'panning');
+      var line = errorLine(err);
+      var message = formatError(err);
+      if (line > 0) {
+        // Allinea il numero di riga nel messaggio a quello realmente evidenziato.
+        message = message.replace(/^((?:Parse|Lexical) error on line )\d+/i, '$1' + line);
+      }
+      bridge.onRenderFailed(id, message, line);
+    }
+  }
+
+  function clear() {
+    currentSvg = null;
+    state.hasDiagram = false;
+    state.dragging = false;
+    replaceDiagram(null);
+    busybar.classList.remove('on');
+    viewport.classList.remove('can-pan', 'panning');
+  }
+
+  function buildSvgClone(withBackground) {
+    if (!state.hasDiagram || !currentSvg) {
+      return null;
+    }
+    var clone = currentSvg.cloneNode(true);
+    clone.setAttribute('xmlns', SVG_NS);
+    if (!clone.getAttribute('xmlns:xlink')) {
+      clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+    }
+    clone.setAttribute('width', state.baseW);
+    clone.setAttribute('height', state.baseH);
+    clone.style.maxWidth = 'none';
+    clone.style.width = state.baseW + 'px';
+    clone.style.height = state.baseH + 'px';
+    if (withBackground) {
+      var vb = currentSvg.viewBox && currentSvg.viewBox.baseVal;
+      var rect = document.createElementNS(SVG_NS, 'rect');
+      rect.setAttribute('x', vb ? vb.x : 0);
+      rect.setAttribute('y', vb ? vb.y : 0);
+      rect.setAttribute('width', vb && vb.width ? vb.width : state.baseW);
+      rect.setAttribute('height', vb && vb.height ? vb.height : state.baseH);
+      rect.setAttribute('fill', state.bg);
+      rect.setAttribute('stroke', 'none');
+      rect.setAttribute('pointer-events', 'none');
+      clone.insertBefore(rect, clone.firstChild);
+    }
+    return clone;
+  }
+
+  function getSvgExport() {
+    try {
+      var clone = buildSvgClone(true);
+      if (!clone) {
+        return '';
+      }
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function exportPng(scale) {
+    if (!bridge) {
+      return;
+    }
+    var clone = buildSvgClone(false);
+    if (!clone) {
+      bridge.onPngResult(null, 'Nessun diagramma valido da esportare.');
+      return;
+    }
+    var w = Math.max(1, Math.round(state.baseW * scale));
+    var h = Math.max(1, Math.round(state.baseH * scale));
+    if (w > MAX_CANVAS_SIDE || h > MAX_CANVAS_SIDE || w * h > MAX_CANVAS_PIXELS) {
+      bridge.onPngResult(null, 'Il diagramma è troppo grande per un export PNG a ' + scale + 'x (' + w + ' × ' + h + ' px).');
+      return;
+    }
+    var xml = new XMLSerializer().serializeToString(clone);
+    var exportBg = state.bg;
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('contesto 2D non disponibile');
+        }
+        ctx.fillStyle = exportBg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        bridge.onPngResult(canvas.toDataURL('image/png'), null);
+      } catch (err) {
+        bridge.onPngResult(null, 'Errore durante la generazione del PNG: ' + (err && err.message ? err.message : err));
+      }
+    };
+    img.onerror = function () {
+      bridge.onPngResult(null, 'Impossibile rasterizzare il diagramma.');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+
+  function handleResize() {
+    if (!state.hasDiagram) {
+      return;
+    }
+    if (state.mode === 'fit') {
+      fit();
+    } else {
+      clampTranslation();
+      applyView();
+    }
+  }
+
+  window.addEventListener('resize', function () {
+    if (resizeFrame) {
+      cancelAnimationFrame(resizeFrame);
+    }
+    resizeFrame = requestAnimationFrame(function () {
+      resizeFrame = 0;
+      handleResize();
+    });
+  });
+
+  viewport.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || !state.hasDiagram || !canPan()) {
+      return;
+    }
+    state.dragging = true;
+    state.dragPointerId = e.pointerId;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.dragStartTx = state.tx;
+    state.dragStartTy = state.ty;
+    state.dragMoved = false;
+    try {
+      viewport.setPointerCapture(e.pointerId);
+    } catch (ignore) { /* ignore */ }
+    viewport.classList.add('panning');
+    viewport.classList.remove('can-pan');
+    e.preventDefault();
+  });
+
+  viewport.addEventListener('pointermove', function (e) {
+    if (!state.dragging || e.pointerId !== state.dragPointerId) {
+      return;
+    }
+    var dx = e.clientX - state.dragStartX;
+    var dy = e.clientY - state.dragStartY;
+    if (!state.dragMoved && Math.abs(dx) + Math.abs(dy) < 3) {
+      return;
+    }
+    state.dragMoved = true;
+    state.mode = 'custom';
+    state.tx = state.dragStartTx + dx;
+    state.ty = state.dragStartTy + dy;
+    clampTranslation();
+    applyView();
+    e.preventDefault();
+  });
+
+  function endDrag(e) {
+    if (!state.dragging) {
+      return;
+    }
+    state.dragging = false;
+    try {
+      viewport.releasePointerCapture(state.dragPointerId);
+    } catch (ignore) { /* ignore */ }
+    state.dragPointerId = -1;
+    viewport.classList.remove('panning');
+    viewport.classList.toggle('can-pan', canPan());
+  }
+
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+
+  viewport.addEventListener('wheel', function (e) {
+    if (!state.hasDiagram) {
+      return;
+    }
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      var factor = Math.exp(-e.deltaY * 0.002);
+      setScaleAt(state.scale * factor, e.clientX, e.clientY);
+      return;
+    }
+    if (!canPan()) {
+      return;
+    }
+    var dx = (e.shiftKey && e.deltaX === 0) ? e.deltaY : e.deltaX;
+    var dy = (e.shiftKey && e.deltaX === 0) ? 0 : e.deltaY;
+    state.mode = 'custom';
+    state.tx -= dx;
+    state.ty -= dy;
+    clampTranslation();
+    applyView();
+  }, { passive: false });
+
+  document.addEventListener('dragstart', function (e) {
+    e.preventDefault();
+  });
+
+  window.MermaidViewer = Object.freeze({
+    render: render,
+    clear: clear,
+    zoomIn: zoomIn,
+    zoomOut: zoomOut,
+    fit: fit,
+    actualSize: actualSize,
+    getSvgExport: getSvgExport,
+    exportPng: exportPng,
+    attachBridge: attachBridge
+  });
+})();
+</script>
+</body>
+</html>

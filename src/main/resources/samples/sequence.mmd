@@ -1,0 +1,14 @@
+sequenceDiagram
+    autonumber
+    actor U as Utente
+    participant A as Mqf Diagram Editor
+    participant M as Mermaid.js
+    U->>A: Apre un file .mmd
+    A->>M: render(codice)
+    alt Sintassi valida
+        M-->>A: SVG
+        A-->>U: Anteprima e export
+    else Errore di sintassi
+        M-->>A: Messaggio di errore
+        A-->>U: Evidenzia la riga
+    end

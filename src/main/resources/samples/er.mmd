@@ -1,0 +1,21 @@
+erDiagram
+    PROGETTO ||--o{ DIAGRAMMA : contiene
+    DIAGRAMMA ||--|{ NODO : ha
+    DIAGRAMMA }o--|| TEMA : usa
+    PROGETTO {
+        int id PK
+        string nome
+    }
+    DIAGRAMMA {
+        int id PK
+        string titolo
+        string sorgente
+    }
+    NODO {
+        int id PK
+        string etichetta
+    }
+    TEMA {
+        string nome PK
+        string sfondo
+    }

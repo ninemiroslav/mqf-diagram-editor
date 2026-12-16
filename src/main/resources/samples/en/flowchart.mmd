@@ -1,0 +1,12 @@
+flowchart TD
+    A([Start]) --> B[Write or open a diagram]
+    B --> C{Is the text valid?}
+    C -- Yes --> D[Preview updated]
+    C -- No --> E[Error message]
+    E --> B
+    D --> F([Export to PNG or SVG])
+
+    classDef startEnd stroke:#6c5ce7,stroke-width:2px;
+    classDef error stroke:#ef4444,stroke-width:2px;
+    class A,F startEnd;
+    class E error;

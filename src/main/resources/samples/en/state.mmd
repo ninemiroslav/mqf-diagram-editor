@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Modified
+    Modified --> Rendering: 300 ms pause
+    Rendering --> Valid: correct syntax
+    Rendering --> Error: invalid syntax
+    Valid --> Exported: PNG or SVG
+    Exported --> [*]
+    Error --> Modified: fix

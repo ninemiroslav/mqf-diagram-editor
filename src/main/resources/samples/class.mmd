@@ -1,0 +1,19 @@
+classDiagram
+    direction LR
+    class Documento {
+      +String nome
+      +String contenuto
+      +apri(percorso)
+      +salva()
+    }
+    class Editor {
+      +evidenzia()
+      +annulla()
+    }
+    class Anteprima {
+      +renderizza()
+      +esportaPNG()
+      +esportaSVG()
+    }
+    Documento "1" --> "1" Editor : modificato in
+    Editor --> Anteprima : aggiorna

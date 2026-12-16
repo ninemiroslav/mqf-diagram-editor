@@ -1,0 +1,19 @@
+classDiagram
+    direction LR
+    class Document {
+      +String name
+      +String content
+      +open(path)
+      +save()
+    }
+    class Editor {
+      +highlight()
+      +undo()
+    }
+    class Preview {
+      +render()
+      +exportPNG()
+      +exportSVG()
+    }
+    Document "1" --> "1" Editor : modified by
+    Editor --> Preview : updates
