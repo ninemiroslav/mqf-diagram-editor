@@ -121,7 +121,8 @@ mqf-diagram-editor/
 ├── run.sh / run.bat
 ├── README.md                          # main documentation (English)
 ├── README.it.md                       # Italian version
-├── THIRD_PARTY_NOTICES.md
+├── THIRD_PARTY_NOTICES.md            # third-party notices (English)
+├── THIRD_PARTY_NOTICES.it.md         # Italian version
 ├── docs/screenshot.png
 ├── target/
 │   ├── mqf-diagram-editor-1.0.0-all.jar   # all-inclusive single JAR (ready to use)
@@ -175,4 +176,4 @@ mqf-diagram-editor/
 
 The project source code is released under the **MIT License** — Copyright (c) 2026 **Mirko Quaglietta** ([@ninemiroslav](https://github.com/ninemiroslav)). See [LICENSE](LICENSE).
 
-Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); license texts are included in the all-inclusive JAR (`LICENSE` file and `web/` and `licenses/` folders).
+Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (Italian: [THIRD_PARTY_NOTICES.it.md](THIRD_PARTY_NOTICES.it.md)); license texts are included in the all-inclusive JAR (`LICENSE` file and `web/` and `licenses/` folders).

@@ -1,32 +1,34 @@
 # Third-party notices
 
-Mqf Diagram Editor include, anche nel jar all-inclusive `mqf-diagram-editor-1.0.0-all.jar`,
-le seguenti librerie di terze parti. I testi delle licenze sono inclusi nel jar
-(cartelle `licenses/` e `web/`) e nel repository.
+**English** | [Italiano](THIRD_PARTY_NOTICES.it.md)
 
-- **Mermaid 11.12.0** — Copyright (c) 2014-2022 Knut Sveidqvist — licenza MIT.
-  File: `web/mermaid.min.js`, licenza `web/MERMAID-LICENSE.txt`.
-  Sorgenti: https://github.com/mermaid-js/mermaid (tag `mermaid@11.12.0`).
-- **OpenJFX / JavaFX 21.0.2** — Copyright (c) Oracle e contributori — licenza
-  GPL v2 con Classpath Exception. Licenza: `licenses/OpenJFX-LICENSE.txt`.
-  Sorgenti: https://github.com/openjdk/jfx e artefatti sorgente Maven Central
-  (`org.openjfx:javafx-*-21.0.2-sources.jar`, es.
+Mqf Diagram Editor includes, including in the all-inclusive JAR `mqf-diagram-editor-1.0.0-all.jar`,
+the following third-party libraries. License texts are included in the JAR
+(`licenses/` and `web/` folders) and in this repository.
+
+- **Mermaid 11.12.0** — Copyright (c) 2014-2022 Knut Sveidqvist — MIT License.
+  Files: `web/mermaid.min.js`, license `web/MERMAID-LICENSE.txt`.
+  Source: https://github.com/mermaid-js/mermaid (tag `mermaid@11.12.0`).
+- **OpenJFX / JavaFX 21.0.2** — Copyright (c) Oracle and contributors — GPL v2
+  with Classpath Exception. License: `licenses/OpenJFX-LICENSE.txt`.
+  Source: https://github.com/openjdk/jfx and Maven Central source artifacts
+  (`org.openjfx:javafx-*-21.0.2-sources.jar`, e.g.
   https://repo1.maven.org/maven2/org/openjfx/javafx-web/21.0.2/javafx-web-21.0.2-sources.jar).
-  Il jar all-inclusive ridistribuisce binari OpenJFX: chi lo distribuisce deve
-  mantenere la licenza GPLv2+CE e rendere disponibile il sorgente corrispondente
-  (link o offerta scritta). Il Classpath Exception consente all'applicazione di
-  restare sotto una licenza diversa (es. MIT).
-- **FlatLaf 3.5.4** — Copyright (c) FormDev Software GmbH — licenza Apache 2.0.
-  Licenza: `licenses/FlatLaf-LICENSE.txt`. https://www.formdev.com/flatlaf/
-  Sorgenti: https://github.com/JFormDesigner/FlatLaf
-- **RSyntaxTextArea 3.6.0** — Copyright (c) 2021, Robert Futrell — licenza BSD 3-Clause.
-  Licenza: `licenses/RSyntaxTextArea-LICENSE.txt`.
-  Sorgenti: https://github.com/bobbylight/RSyntaxTextArea
+  The all-inclusive JAR redistributes OpenJFX binaries: anyone distributing it must
+  retain the GPLv2+CE license and make the corresponding source available
+  (link or written offer). The Classpath Exception allows the application to
+  remain under a different license (e.g. MIT).
+- **FlatLaf 3.5.4** — Copyright (c) FormDev Software GmbH — Apache License 2.0.
+  License: `licenses/FlatLaf-LICENSE.txt`. https://www.formdev.com/flatlaf/
+  Source: https://github.com/JFormDesigner/FlatLaf
+- **RSyntaxTextArea 3.6.0** — Copyright (c) 2021, Robert Futrell — BSD 3-Clause License.
+  License: `licenses/RSyntaxTextArea-LICENSE.txt`.
+  Source: https://github.com/bobbylight/RSyntaxTextArea
 
-## Compilatore e runtime Java
+## Java compiler and runtime
 
-Il progetto viene compilato con un JDK OpenJDK derivato da OpenJDK 21 (ad esempio
-Eclipse Temurin), distribuito sotto GPL v2 con Classpath Exception. L'output del
-compilatore `javac` non è coperto da GPL e può essere distribuito sotto la licenza
-scelta per Mqf Diagram Editor. Il JDK/JRE non è incluso nel jar: l'utente finale deve
-avere Java 21 o superiore installato.
+The project is compiled with an OpenJDK 21 derived JDK (for example
+Eclipse Temurin), distributed under GPL v2 with Classpath Exception. The output of
+the `javac` compiler is not covered by the GPL and may be distributed under the
+license chosen for Mqf Diagram Editor. The JDK/JRE is not bundled in the JAR:
+end users must have Java 21 or newer installed.
