@@ -6,7 +6,7 @@
 
   <groupId>io.github.ninemiroslav</groupId>
   <artifactId>mqf-diagram-editor</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <packaging>jar</packaging>
 
   <name>Mqf Diagram Editor</name>
@@ -35,7 +35,8 @@
     <maven.compiler.release>21</maven.compiler.release>
     <javafx.version>21.0.2</javafx.version>
     <flatlaf.version>3.5.4</flatlaf.version>
-    <rsyntaxtextarea.version>3.6.0</rsyntaxtextarea.version>
+    <rsyntaxtextarea.version>3.6.1</rsyntaxtextarea.version>
+    <autocomplete.version>3.3.3</autocomplete.version>
     <junit.version>5.11.4</junit.version>
     <main.class>io.github.ninemiroslav.mqfdiagrameditor.App</main.class>
   </properties>
@@ -65,6 +66,13 @@
       <groupId>com.fifesoft</groupId>
       <artifactId>rsyntaxtextarea</artifactId>
       <version>${rsyntaxtextarea.version}</version>
+    </dependency>
+
+    <!-- Autocompletamento dell'editor (popup, descrizioni, Ctrl+Spazio). -->
+    <dependency>
+      <groupId>com.fifesoft</groupId>
+      <artifactId>autocomplete</artifactId>
+      <version>${autocomplete.version}</version>
     </dependency>
 
     <dependency>
@@ -126,7 +134,7 @@
       </plugin>
 
       <!--
-        Il jar "sottile" (mqf-diagram-editor-1.0.0.jar) contiene solo classi e risorse
+        Il jar "sottile" (mqf-diagram-editor-1.0.1.jar) contiene solo classi e risorse
         dell'applicazione; non ha Main-Class/Class-Path perché l'artefatto pronto
         all'uso è il jar all-inclusive prodotto da maven-shade-plugin.
       -->
@@ -137,7 +145,7 @@
       </plugin>
 
       <!--
-        Jar "all-inclusive" (mqf-diagram-editor-1.0.0-all.jar): include nell'unico jar
+        Jar "all-inclusive" (mqf-diagram-editor-1.0.1-all.jar): include nell'unico jar
         applicazione, risorse, JavaFX (classi + librerie native della piattaforma
         corrente), FlatLaf e RSyntaxTextArea. Eseguibile con: java -jar ...
       -->

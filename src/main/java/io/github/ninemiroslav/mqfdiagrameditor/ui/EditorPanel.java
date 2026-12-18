@@ -2,18 +2,19 @@ package io.github.ninemiroslav.mqfdiagrameditor.ui;
 
 import io.github.ninemiroslav.mqfdiagrameditor.AppTheme;
 import io.github.ninemiroslav.mqfdiagrameditor.i18n.I18n;
+import io.github.ninemiroslav.mqfdiagrameditor.editor.MermaidCompletionProvider;
+import io.github.ninemiroslav.mqfdiagrameditor.editor.MermaidSyntaxScheme;
 import io.github.ninemiroslav.mqfdiagrameditor.editor.MermaidTokenMaker;
+import org.fife.ui.autocomplete.AutoCompletion;
 import org.fife.ui.rsyntaxtextarea.RSyntaxDocument;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
-import org.fife.ui.rsyntaxtextarea.Style;
-import org.fife.ui.rsyntaxtextarea.SyntaxScheme;
-import org.fife.ui.rsyntaxtextarea.TokenTypes;
 import org.fife.ui.rtextarea.Gutter;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.UIManager;
 import javax.swing.text.BadLocationException;
@@ -24,6 +25,8 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.geom.Rectangle2D;
 
 /**
@@ -36,6 +39,8 @@ public final class EditorPanel extends JPanel {
     private final RTextScrollPane scrollPane;
     private final JPanel header;
     private final JLabel headerTitle;
+    private final MermaidCompletionProvider completionProvider = new MermaidCompletionProvider();
+    private final AutoCompletion autoCompletion;
     private Font codeFont;
 
     private AppTheme theme = AppTheme.LIGHT;
@@ -69,6 +74,16 @@ public final class EditorPanel extends JPanel {
         editor.setLineWrap(false);
         editor.setClearWhitespaceLinesEnabled(false);
         editor.setUseSelectedTextColor(false);
+
+        autoCompletion = new AutoCompletion(completionProvider);
+        autoCompletion.setAutoActivationEnabled(true);
+        autoCompletion.setAutoActivationDelay(180);
+        autoCompletion.setAutoCompleteSingleChoices(false);
+        autoCompletion.setShowDescWindow(true);
+        autoCompletion.setChoicesWindowSize(UiFonts.scaled(420), UiFonts.scaled(240));
+        autoCompletion.setDescriptionWindowSize(UiFonts.scaled(430), UiFonts.scaled(180));
+        autoCompletion.setTriggerKey(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, InputEvent.CTRL_DOWN_MASK));
+        autoCompletion.install(editor);
 
         scrollPane = new RTextScrollPane(editor, true);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -154,7 +169,9 @@ public final class EditorPanel extends JPanel {
         editor.setCurrentLineHighlightColor(newTheme.currentLineBackground());
         editor.setMatchedBracketBGColor(newTheme.matchedBracketBackground());
         editor.setMatchedBracketBorderColor(newTheme.matchedBracketBorder());
-        editor.setSyntaxScheme(buildSyntaxScheme(newTheme, codeFont));
+        editor.setSyntaxScheme(MermaidSyntaxScheme.create(newTheme, codeFont));
+        completionProvider.reload();
+        autoCompletion.hideChildWindows();
 
         Gutter gutter = scrollPane.getGutter();
         gutter.setBackground(newTheme.gutterBackground());
@@ -179,39 +196,6 @@ public final class EditorPanel extends JPanel {
         refreshErrorMarkers();
         revalidate();
         repaint();
-    }
-
-    private static SyntaxScheme buildSyntaxScheme(AppTheme theme, Font baseFont) {
-        SyntaxScheme scheme = new SyntaxScheme(baseFont);
-
-        set(scheme, TokenTypes.NULL, theme.editorForeground(), null);
-        set(scheme, TokenTypes.IDENTIFIER, theme.identifierColor(), null);
-        set(scheme, TokenTypes.WHITESPACE, theme.editorForeground(), null);
-        set(scheme, TokenTypes.RESERVED_WORD, theme.keywordColor(), baseFont.deriveFont(Font.BOLD));
-        set(scheme, TokenTypes.RESERVED_WORD_2, theme.keywordColor(), baseFont.deriveFont(Font.BOLD));
-        set(scheme, TokenTypes.FUNCTION, theme.keywordColor(), null);
-        set(scheme, TokenTypes.DATA_TYPE, theme.keywordColor(), null);
-        set(scheme, TokenTypes.PREPROCESSOR, theme.directiveColor(), baseFont.deriveFont(Font.BOLD));
-        set(scheme, TokenTypes.ANNOTATION, theme.directiveColor(), null);
-        Font italic = baseFont.deriveFont(Font.ITALIC);
-        set(scheme, TokenTypes.COMMENT_EOL, theme.commentColor(), italic);
-        set(scheme, TokenTypes.COMMENT_MULTILINE, theme.commentColor(), italic);
-        set(scheme, TokenTypes.COMMENT_DOCUMENTATION, theme.commentColor(), italic);
-        set(scheme, TokenTypes.COMMENT_KEYWORD, theme.commentColor(), italic);
-        set(scheme, TokenTypes.LITERAL_STRING_DOUBLE_QUOTE, theme.stringColor(), null);
-        set(scheme, TokenTypes.LITERAL_CHAR, theme.stringColor(), null);
-        set(scheme, TokenTypes.LITERAL_BACKQUOTE, theme.stringColor(), null);
-        set(scheme, TokenTypes.LITERAL_NUMBER_DECIMAL_INT, theme.numberColor(), null);
-        set(scheme, TokenTypes.LITERAL_NUMBER_FLOAT, theme.numberColor(), null);
-        set(scheme, TokenTypes.LITERAL_NUMBER_HEXADECIMAL, theme.numberColor(), null);
-        set(scheme, TokenTypes.OPERATOR, theme.operatorColor(), null);
-        set(scheme, TokenTypes.SEPARATOR, theme.separatorColor(), null);
-        set(scheme, TokenTypes.VARIABLE, theme.identifierColor(), null);
-        return scheme;
-    }
-
-    private static void set(SyntaxScheme scheme, int tokenType, Color foreground, Font font) {
-        scheme.setStyle(tokenType, new Style(foreground, null, font));
     }
 
     /**

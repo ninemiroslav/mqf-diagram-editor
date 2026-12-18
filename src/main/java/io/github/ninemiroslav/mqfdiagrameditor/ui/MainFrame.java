@@ -14,7 +14,6 @@ import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.ButtonGroup;
-import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBoxMenuItem;
@@ -74,7 +73,7 @@ import java.util.regex.Pattern;
 public final class MainFrame extends JFrame implements MermaidRenderer.Listener {
 
     private static final String APP_NAME = "Mqf Diagram Editor";
-    private static final String APP_VERSION = "1.0.0";
+    private static final String APP_VERSION = "1.0.1";
     private static final int DEBOUNCE_MS = 300;
     private static final int PNG_EXPORT_SCALE = 2;
     private static final String[] EXAMPLE_NAMES = {
@@ -138,6 +137,7 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
     private JRadioButtonMenuItem englishItem;
     private JButton exportButton;
     private JToggleButton themeToggleButton;
+    private GuideWindow guideWindow;
 
     private final List<ActionText> actionTexts = new ArrayList<>();
     private final List<MenuText> menuTexts = new ArrayList<>();
@@ -401,6 +401,10 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
         menuBar.add(languageMenu);
 
         JMenu helpMenu = menu("menu.help");
+        JMenuItem guideItem = actionMenuItem("menu.help.guide", this::showGuideDialog);
+        guideItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0));
+        helpMenu.add(guideItem);
+        helpMenu.addSeparator();
         helpMenu.add(actionMenuItem("menu.help.shortcuts", this::showShortcutsDialog));
         helpMenu.add(actionMenuItem("menu.help.about", this::showAboutDialog));
         menuBar.add(helpMenu);
@@ -679,6 +683,9 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
         updatePreviewActions();
         updateEditActions();
         updateTitle();
+        if (guideWindow != null && guideWindow.isDisplayable()) {
+            guideWindow.applyThemeAndLanguage(theme);
+        }
         revalidate();
         repaint();
     }
@@ -692,6 +699,9 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
         App.installLookAndFeel(theme);
         FlatLaf.updateUI();
         applyThemeToComponents();
+        if (guideWindow != null && guideWindow.isDisplayable()) {
+            guideWindow.applyThemeAndLanguage(theme);
+        }
         revalidate();
         repaint();
 
@@ -1284,6 +1294,36 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
     // Dialoghi di aiuto
     // ------------------------------------------------------------------
 
+    private void showGuideDialog() {
+        if (guideWindow != null && guideWindow.isDisplayable()) {
+            guideWindow.toFront();
+            guideWindow.requestFocus();
+            return;
+        }
+        guideWindow = new GuideWindow(this, theme, this::insertGuideCode);
+        guideWindow.setVisible(true);
+    }
+
+    private boolean insertGuideCode(String code) {
+        RSyntaxTextArea editor = editorPanel.getEditor();
+        boolean hasSelection = editor.getSelectionStart() != editor.getSelectionEnd();
+        String text = editor.getText();
+        if (!hasSelection && !text.isBlank()) {
+            int choice = JOptionPane.showConfirmDialog(this, I18n.t("guide.replaceConfirm"),
+                    I18n.t("guide.window.title"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) {
+                return false;
+            }
+            editor.setText(code);
+            editor.setCaretPosition(code.length());
+        } else {
+            editor.replaceSelection(code);
+        }
+        toFront();
+        editor.requestFocusInWindow();
+        return true;
+    }
+
     private void showShortcutsDialog() {
         boolean mac = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() == InputEvent.META_DOWN_MASK;
         String mod = mac ? "\u2318" : "Ctrl+";
@@ -1301,6 +1341,8 @@ public final class MainFrame extends JFrame implements MermaidRenderer.Listener 
                 + shortcutRow(I18n.t("shortcuts.fitActual"), mod + "0 &nbsp; " + mod + "1", secondary)
                 + shortcutRow(I18n.t("shortcuts.zoom"), mod + "= &nbsp; " + mod + "-", secondary)
                 + shortcutRow(I18n.t("shortcuts.theme"), mod + shift + "T", secondary)
+                + shortcutRow(I18n.t("shortcuts.guide"), "F1", secondary)
+                + shortcutRow(I18n.t("shortcuts.autocomplete"), I18n.t("shortcuts.autocompleteKeys"), secondary)
                 + shortcutRow(I18n.t("shortcuts.exit"), mod + "Q", secondary)
                 + "</table>"
                 + "<p style='color: " + secondary + "; margin-bottom: 0;'>" + I18n.t("shortcuts.note") + "</p>"

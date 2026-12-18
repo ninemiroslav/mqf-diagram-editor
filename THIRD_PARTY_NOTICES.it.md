@@ -2,7 +2,7 @@
 
 **Italiano** | [English](THIRD_PARTY_NOTICES.md)
 
-Mqf Diagram Editor include, anche nel jar all-inclusive `mqf-diagram-editor-1.0.0-all.jar`,
+Mqf Diagram Editor include, anche nel jar all-inclusive `mqf-diagram-editor-1.0.1-all.jar`,
 le seguenti librerie di terze parti. I testi delle licenze sono inclusi nel jar
 (cartelle `licenses/` e `web/`) e nel repository.
 
@@ -21,9 +21,12 @@ le seguenti librerie di terze parti. I testi delle licenze sono inclusi nel jar
 - **FlatLaf 3.5.4** — Copyright (c) FormDev Software GmbH — licenza Apache 2.0.
   Licenza: `licenses/FlatLaf-LICENSE.txt`. https://www.formdev.com/flatlaf/
   Sorgenti: https://github.com/JFormDesigner/FlatLaf
-- **RSyntaxTextArea 3.6.0** — Copyright (c) 2021, Robert Futrell — licenza BSD 3-Clause.
+- **RSyntaxTextArea 3.6.1** — Copyright (c) 2021, Robert Futrell — licenza BSD 3-Clause.
   Licenza: `licenses/RSyntaxTextArea-LICENSE.txt`.
   Sorgenti: https://github.com/bobbylight/RSyntaxTextArea
+- **AutoComplete 3.3.3** — Copyright (c) 2021, Robert Futrell — licenza BSD 3-Clause.
+  Licenza: `licenses/AutoComplete-LICENSE.txt`.
+  Sorgenti: https://github.com/bobbylight/AutoComplete
 
 ## Compilatore e runtime Java
 

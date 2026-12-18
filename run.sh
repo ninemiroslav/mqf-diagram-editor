@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-JAR="target/mqf-diagram-editor-1.0.0-all.jar"
+JAR="target/mqf-diagram-editor-1.0.1-all.jar"
 
 if [ ! -f "$JAR" ] || [ -n "$(find src pom.xml -newer "$JAR" -print -quit 2>/dev/null)" ]; then
   if ! command -v mvn >/dev/null 2>&1; then

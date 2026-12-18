@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-set "JAR=target\mqf-diagram-editor-1.0.0-all.jar"
+set "JAR=target\mqf-diagram-editor-1.0.1-all.jar"
 
 if not exist "%JAR%" (
   where mvn >nul 2>nul
